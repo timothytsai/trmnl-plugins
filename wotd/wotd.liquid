@@ -1,0 +1,126 @@
+<div class="view view--{{ size | default: 'full' }}" style="background-color: #ffffff; width: 800px; height: 480px; padding: 25px 25px 20px 35px; box-sizing: border-box; color: #000000; font-family: serif;">
+  <div class="layout layout--col h--full w--full gap--none" style="width: 740px; display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+    
+    {% assign entry = items[0] %}
+    {% assign clean_title = entry.title | strip | downcase %}
+    {% assign raw_desc = entry.content_html | default: entry.description %}
+    
+    {% comment %} Extract Part of Speech {% endcomment %}
+    {% if raw_desc contains "<em>noun</em>" %}{% assign pos = "noun" %}
+    {% elsif raw_desc contains "<em>verb</em>" %}{% assign pos = "verb" %}
+    {% elsif raw_desc contains "<em>adjective</em>" %}{% assign pos = "adjective" %}
+    {% elsif raw_desc contains "<em>adverb</em>" %}{% assign pos = "adverb" %}
+    {% elsif raw_desc contains "<em>adverb or adjective</em>" %}{% assign pos = "adverb or adjective" %}
+    {% else %}{% assign pos = "word" %}
+    {% endif %}
+
+    {% comment %} Extract Pronunciation safely from between bullets &#149;, &bull;, or • {% endcomment %}
+    {% if raw_desc contains "&#149;" %}
+      {% assign pron_part = raw_desc | split: "&#149;" %}
+      {% assign pronunciation = pron_part[1] | strip_html | replace: "&nbsp;", "" | replace: '\', '' | strip %}
+    {% elsif raw_desc contains "&bull;" %}
+      {% assign pron_part = raw_desc | split: "&bull;" %}
+      {% assign pronunciation = pron_part[1] | strip_html | replace: "&nbsp;", "" | replace: '\', '' | strip %}
+    {% elsif raw_desc contains "•" %}
+      {% assign pron_part = raw_desc | split: "•" %}
+      {% assign pronunciation = pron_part[1] | strip_html | replace: "&nbsp;", "" | replace: '\', '' | strip %}
+    {% else %}
+      {% assign pronunciation = clean_title %}
+    {% endif %}
+
+    {% comment %} Isolate structural blocks {% endcomment %}
+    {% assign split_dyk = raw_desc | split: "Did you know?" %}
+    {% assign dyk_block = split_dyk[1] %}
+    {% assign left_of_dyk = split_dyk[0] %}
+
+    {% assign split_ex = left_of_dyk | split: "Examples:" %}
+    {% assign ex_block = split_ex[1] %}
+    {% assign def_block = split_ex[0] %}
+
+    {% comment %} 1. Clean Definition Section {% endcomment %}
+    {% assign def_paragraphs = def_block | split: "<p>" %}
+    {% assign clean_def = "" %}
+    {% for p in def_paragraphs %}
+      {% assign s = p | replace: "</p>", "" | strip_html | strip %}
+      {% if s == "" or s contains "Word of the Day" %}{% continue %}{% endif %}
+      {% if p contains "<strong>" and p contains "<em>" %}{% continue %}{% endif %}
+      
+      {% if clean_def == "" %}
+        {% assign clean_def = s | replace: "//", "" | replace: "See the entry >", "" | replace: "See the entry", "" | strip %}
+      {% endif %}
+    {% endfor %}
+
+    {% comment %} 2. Clean Examples Section {% endcomment %}
+    {% assign ex_paragraphs = ex_block | split: "<p>" %}
+    {% assign clean_ex = "" %}
+    {% for p in ex_paragraphs %}
+      {% assign s = p | replace: "</p>", "" | strip_html | strip %}
+      {% if s == "" or s contains "See the entry" %}{% continue %}{% endif %}
+      {% if clean_ex == "" %}
+        {% assign clean_ex = s | replace: '"', '' | replace: '“', '' | replace: '”', '' | replace: '//', '' | strip %}
+      {% endif %}
+    {% endfor %}
+
+    {% comment %} 3. Clean Did You Know Section {% endcomment %}
+    {% assign dyk_paragraphs = dyk_block | split: "<p>" %}
+    {% assign clean_dyk = "" %}
+    {% for p in dyk_paragraphs %}
+      {% assign s = p | replace: "</p>", "" | strip_html | strip %}
+      {% if s == "" or s contains "See the entry" %}{% continue %}{% endif %}
+      {% if clean_dyk == "" %}
+        {% assign clean_dyk = s | replace: "//", "" | strip %}
+      {% endif %}
+    {% endfor %}
+
+    <!-- Top Word & Meta Header -->
+    <div class="flex flex--col pb--2 mb--2" style="border-bottom: 4px solid #000000; width: 100%; box-sizing: border-box;">
+      <div style="font-size: 46px; font-weight: 800; color: #000000; line-height: 1.0; font-family: serif; letter-spacing: 0.5px;">
+        {{ clean_title }}
+      </div>
+      
+      <div style="font-family: 'DejaVu Sans', 'Noto Sans', sans-serif; font-size: 13px; font-weight: 700; color: #000000; margin-top: 8px; letter-spacing: 0.5px; line-height: 1.3;">
+        Merriam-Webster's Word of the Day for {{ entry.date_published | default: entry.pubDate | date: "%B %d, %Y" }} is:
+        <span style="display: block; margin-top: 2px; font-weight: 800; text-transform: lowercase; font-family: 'DejaVu Sans', 'Noto Sans', 'Liberation Sans', sans-serif;">
+          {{ clean_title }} &nbsp;&bull;&nbsp; &#92;{{ pronunciation }}&#92; &nbsp;&bull;&nbsp; {{ pos }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Main Content Container (Locked to 295px max) -->
+    <div style="width: 730px; height: 295px; overflow-y: hidden; margin-bottom: 5px; display: block; box-sizing: border-box; clear: both; padding-right: 10px;">
+      
+      <div style="font-family: sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #000000; text-transform: uppercase; margin-bottom: 6px;">
+        What It Means
+      </div>
+      <div style="font-size: 16px; line-height: 1.4; text-align: left; color: #000000; margin-bottom: 12px; font-weight: 500;">
+        {{ clean_def }}
+      </div>
+      
+      {% if clean_ex != "" and clean_ex != nil %}
+        <div style="font-family: sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #000000; text-transform: uppercase; margin-bottom: 4px; margin-top: 8px;">
+          Examples
+        </div>
+        <div style="font-size: 13.5px; line-height: 1.35; text-align: left; color: #000000; margin-bottom: 12px; font-weight: 500; font-style: italic;">
+          “{{ clean_ex | truncate: 230 }}”
+        </div>
+      {% endif %}
+      
+      {% if clean_dyk != "" and clean_dyk != nil %}
+        <div style="font-family: sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #000000; text-transform: uppercase; margin-bottom: 4px; margin-top: 8px;">
+          Did You Know?
+        </div>
+        <div style="display: block; width: 100%; border-left: 4px solid #000000; padding: 2px 0 2px 12px; box-sizing: border-box; font-size: 13px; font-weight: 500; line-height: 1.35; color: #000000;">
+          {{ clean_dyk | truncate: 300 }}
+        </div>
+      {% endif %}
+      
+    </div>
+
+    <!-- Footer Bar -->
+    <div class="flex items--center justify--between mt--auto pt--1" style="border-top: 2px solid #000000; color: #000000; font-family: sans-serif; font-weight: 700; width: 100%; box-sizing: border-box;">
+      <span style="font-size: 11px; letter-spacing: 0.5px;">Merriam-Webster Lexicon</span>
+      <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Digital Feed</span>
+    </div>
+
+  </div>
+</div>

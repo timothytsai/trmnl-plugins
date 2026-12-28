@@ -1,0 +1,164 @@
+<div class="view view--{{ size }}" style="background-color: #ffffff; width: 800px; height: 480px; padding: 20px; box-sizing: border-box; color: #000000; font-family: sans-serif;">
+  
+  {% comment %} Auto-detect US Eastern DST (2nd Sunday in March to 1st Sunday in November) {% endcomment %}
+  {% assign est_now = "now" | date: "%s" | minus: 18000 %}
+  {% assign cur_month = est_now | date: "%m" | plus: 0 %}
+  {% assign cur_day = est_now | date: "%d" | plus: 0 %}
+  {% assign cur_wday = est_now | date: "%w" | plus: 0 %}
+  {% assign prev_sunday = cur_day | minus: cur_wday %}
+  {% assign tz_offset = -18000 %}
+  {% if cur_month > 3 and cur_month < 11 %}
+    {% assign tz_offset = -14400 %}
+  {% elsif cur_month == 3 and prev_sunday >= 8 %}
+    {% assign tz_offset = -14400 %}
+  {% elsif cur_month == 11 and prev_sunday <= 0 %}
+    {% assign tz_offset = -14400 %}
+  {% endif %}
+
+  <div class="flex flex--row items--center justify--between w--full pb--2 mb--3" style="border-bottom: 4px solid #000000; width: 100%; box-sizing: border-box;">
+    <div class="text--bold" style="font-size: 24px; color: #000000; letter-spacing: 1px;">FAMILY CALENDAR</div>
+    <div class="text--bold text--right" style="font-size: 16px; color: #000000;">
+      {% assign header_ts = "now" | date: "%s" | plus: tz_offset %}
+      {{ header_ts | date: "%A, %B %d" }}
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: row; justify-content: space-between; width: 760px; height: 390px; box-sizing: border-box;">
+    
+    <div style="width: 470px; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; box-sizing: border-box;">
+      <div class="text--bold mb--2" style="font-size: 13px; color: #000000; letter-spacing: 1px;">UPCOMING WEEK</div>
+      
+      {% assign week_found = false %}
+      {% assign current_date_midnight = header_ts | date: "%Y-%m-%d 00:00:00" %}
+      {% assign start_ts = current_date_midnight | date: "%s" %}
+      {% assign week_end_ts = start_ts | plus: 691200 %}
+      {% assign month_end_ts = start_ts | plus: 2592000 %}
+
+      {% assign current_box_date = "" %}
+      {% assign week_count = 0 %}
+
+      {% for event in ical %}
+        {% assign raw_start = event.DTSTART | remove: ".000Z" | remove: "Z" | append: " +0000" %}
+        {% assign raw_end = event.DTEND | remove: ".000Z" | remove: "Z" | append: " +0000" %}
+
+        {% if event.all_day %}
+          {% assign event_ts = raw_start | date: "%s" %}
+          {% assign end_ts = raw_end | date: "%s" %}
+        {% else %}
+          {% assign event_ts = raw_start | date: "%s" | plus: tz_offset %}
+          {% assign end_ts = raw_end | date: "%s" | plus: tz_offset %}
+        {% endif %}
+
+        {% if event_ts >= start_ts and event_ts < week_end_ts %}
+          {% assign week_found = true %}
+          
+          {% assign start_day = event_ts | date: "%d" %}
+          {% assign end_day = end_ts | date: "%d" %}
+          
+          {% if event.DTEND != nil and start_day != end_day %}
+            {% assign start_month = event_ts | date: "%b" %}
+            {% assign end_month = end_ts | date: "%b" %}
+            {% if start_month == end_month %}
+              {% assign loop_date_string = event_ts | date: "%b %d" | append: "-" | append: end_day %}
+            {% else %}
+              {% assign end_date_formatted = end_ts | date: "%b %d" %}
+              {% assign loop_date_string = event_ts | date: "%b %d" | append: "-" | append: end_date_formatted %}
+            {% endif %}
+          {% else %}
+            {% assign loop_date_string = event_ts | date: "%a, %b %d" %}
+          {% endif %}
+
+          {% if loop_date_string == current_box_date %}
+            <div style="border-top: 1px solid #000000; padding: 6px 10px; box-sizing: border-box; display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; min-height: 32px; width: 100%;">
+              <div class="text--bold" style="font-size: 13px; color: #000000; white-space: normal; line-height: 1.2; flex: 1; padding-right: 12px; word-break: break-word;">
+                {{ event.SUMMARY }}{% if event.LOCATION != "" and event.LOCATION != nil %} <span style="font-size: 11px; font-weight: normal; color: #666666; white-space: nowrap;">• {{ event.LOCATION }}</span>{% endif %}
+              </div>
+              <div style="font-size: 11px; font-weight: 700; color: #000000; white-space: nowrap; flex-shrink: 0; text-align: right; margin-top: 1px;">
+                {% if event.all_day %}All Day{% else %}{{ event_ts | date: "%l:%M %P" }}{% endif %}
+              </div>
+            </div>
+          {% else %}
+            {% if current_box_date != "" %}
+              </div></div>
+            {% endif %}
+            
+            {% assign current_box_date = loop_date_string %}
+            {% assign week_count = week_count | plus: 1 %}
+
+            <div style="display: flex; flex-direction: row; width: 100%; height: auto; border: 2px solid #000000; background-color: #ffffff; margin-bottom: 4px; box-sizing: border-box; overflow: hidden;">
+              <div style="width: 105px; background-color: #f0f0f0; display: flex; align-items: center; padding-left: 10px; box-sizing: border-box; flex-shrink: 0;">
+                <span class="text--bold" style="font-size: 13px; color: #000000; white-space: nowrap;">
+                  {{ loop_date_string }}
+                </span>
+              </div>
+              <div style="flex: 1; border-left: 2px solid #000000; box-sizing: border-box; display: flex; flex-direction: column;">
+                <div style="padding: 6px 10px; box-sizing: border-box; display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; min-height: 32px; width: 100%;">
+                  <div class="text--bold" style="font-size: 13px; color: #000000; white-space: normal; line-height: 1.2; flex: 1; padding-right: 12px; word-break: break-word;">
+                    {{ event.SUMMARY }}{% if event.LOCATION != "" and event.LOCATION != nil %} <span style="font-size: 11px; font-weight: normal; color: #666666; white-space: nowrap;">• {{ event.LOCATION }}</span>{% endif %}
+                  </div>
+                  <div style="font-size: 11px; font-weight: 700; color: #000000; white-space: nowrap; flex-shrink: 0; text-align: right; margin-top: 1px;">
+                    {% if event.all_day %}All Day{% else %}{{ event_ts | date: "%l:%M %P" }}{% endif %}
+                  </div>
+                </div>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+
+      {% if week_found %}
+        </div></div>
+      {% else %}
+        <div class="p--4 text--center" style="border: 2px dashed #000000; font-size: 14px; font-weight: bold; width: 100%; box-sizing: border-box;">
+          No family events scheduled.
+        </div>
+      {% endif %}
+    </div>
+
+    <div style="width: 270px; height: 100%; display: flex; flex-direction: column; border-left: 2px dashed #000000; padding-left: 18px; box-sizing: border-box;">
+      <div class="text--bold mb--2" style="font-size: 13px; color: #000000; letter-spacing: 1px;">NEXT 30 DAYS</div>
+      
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+        {% assign month_found = false %}
+        {% assign month_count = 0 %}
+
+        {% for event in ical %}
+          {% assign raw_start = event.DTSTART | remove: ".000Z" | remove: "Z" | append: " +0000" %}
+
+          {% if event.all_day %}
+            {% assign event_ts = raw_start | date: "%s" %}
+          {% else %}
+            {% assign event_ts = raw_start | date: "%s" | plus: tz_offset %}
+          {% endif %}
+
+          {% if event_ts >= week_end_ts and event_ts <= month_end_ts %}
+            {% if month_count < 7 %}
+              {% assign month_found = true %}
+              {% assign month_count = month_count | plus: 1 %}
+              
+              <div style="display: flex; flex-direction: row; align-items: flex-start; padding: 4px 8px; border: 1px solid #000000; width: 100%; background-color: #ffffff; min-height: 44px; box-sizing: border-box;">
+                <span class="text--bold" style="font-size: 12px; color: #000000; min-width: 52px; display: inline-block; margin-top: 1px;">
+                  {{ event_ts | date: "%b %d" }}
+                </span>
+                
+                <div style="display: flex; flex-direction: column; flex: 1; overflow: hidden; margin-left: 2px;">
+                  <span style="font-size: 12px; font-weight: bold; color: #000000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1;">
+                    {{ event.SUMMARY }}
+                  </span>
+                  <span style="font-size: 10px; font-weight: 700; color: #666666; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; height: 14px;">
+                    {% if event.all_day %}All Day{% else %}{{ event_ts | date: "%l:%M %P" }}{% endif %}
+                  </span>
+                </div>
+              </div>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+
+        {% if month_found == false %}
+          <div style="font-size: 12px; font-style: italic; color: #000000; margin-top: 10px;">
+            No subsequent events remaining.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
