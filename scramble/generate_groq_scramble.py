@@ -14,7 +14,7 @@ def load_env_var(var_names):
     env_candidates = [
         os.path.join(script_dir, ".env"),
         os.path.join(os.path.dirname(script_dir), ".env"),
-        "/volume2/docker/trmnl/.env",
+        "/volume1/docker/trmnl/.env",
     ]
     for env_path in env_candidates:
         if os.path.isfile(env_path):
@@ -40,7 +40,7 @@ if not GEMINI_API_KEY and not GROQ_API_KEY:
     print("Error: GEMINI_API_KEY or GROQ_API_KEY not found in .env or environment.", file=sys.stderr)
     sys.exit(1)
 
-DATA_DIR = load_env_var(("DATA_DIR",)) or "/volume2/docker/trmnl/data"
+DATA_DIR = load_env_var(("DATA_DIR",)) or "/volume1/docker/trmnl/data"
 OUTPUT_FILE = os.path.join(DATA_DIR, "groq_scramble.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "groq_scramble_history.json")
 HISTORY_MAX = 150

@@ -15,7 +15,7 @@ def load_env_var(var_names):
     env_candidates = [
         os.path.join(script_dir, ".env"),
         os.path.join(os.path.dirname(script_dir), ".env"),
-        "/volume2/docker/trmnl/.env",
+        "/volume1/docker/trmnl/.env",
     ]
     for env_path in env_candidates:
         if os.path.isfile(env_path):
@@ -40,7 +40,7 @@ GEMINI_API_KEY = load_env_var(("GEMINI_API_KEY", "GOOGLE_API_KEY"))
 GROQ_API_KEY = load_env_var(("GROQ_API_KEY", "API_KEY"))
 KID_1_NAME = load_env_var(("KID_1_NAME",)) or "Alex"
 KID_2_NAME = load_env_var(("KID_2_NAME",)) or "Sam"
-DATA_DIR = load_env_var(("DATA_DIR",)) or "/volume2/docker/trmnl/data"
+DATA_DIR = load_env_var(("DATA_DIR",)) or "/volume1/docker/trmnl/data"
 
 OUTPUT_FILE = os.path.join(DATA_DIR, "groq_math.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "groq_math_history.json")

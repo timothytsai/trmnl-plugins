@@ -66,7 +66,7 @@ flowchart LR
 | **Weather Data** | [Met.no Locationforecast 2.0 API](https://api.met.no/) | `weather_gburg.blade.php`, `weather_cal.liquid`, `goodnight_prep.blade.php` | Free, no API key required; set your `lat` and `lon` in the plugin polling URL. |
 | **Calendar Bridge** | Google Calendar + Google Apps Script (`code.gs`) | `prettyg.liquid`, `weather_cal.liquid`, `goodnight_prep.blade.php` | Deployed as a Google Apps Script Web App (`/exec` URL). |
 | **Dictionary Feed** | Merriam-Webster Word of the Day RSS/JSON feed | `wotd.liquid` | No API key required; polled directly by LaraPaper. |
-| **Scheduler & Storage** | Cron / Synology Task Scheduler + shared `$DATA_DIR` | Python generators & LaraPaper | Default `$DATA_DIR` is `/volume2/docker/trmnl/data`, readable by LaraPaper and writable by the scheduler. |
+| **Scheduler & Storage** | Cron / Synology Task Scheduler + shared `$DATA_DIR` | Python generators & LaraPaper | Default `$DATA_DIR` is `/volume1/docker/trmnl/data`, readable by LaraPaper and writable by the scheduler. |
 
 ## Setup
 
@@ -90,13 +90,13 @@ KID_1_NAME=Alex
 KID_2_NAME=Sam
 
 # Optional output directory for generated JSON & history files
-DATA_DIR=/volume2/docker/trmnl/data
+DATA_DIR=/volume1/docker/trmnl/data
 ```
 
 Each Python generator checks for `.env` in:
 1. The script's own directory
 2. The repository root
-3. `/volume2/docker/trmnl/.env`
+3. `/volume1/docker/trmnl/.env`
 4. Standard environment variables (`GEMINI_API_KEY` / `GOOGLE_API_KEY`, `GROQ_API_KEY` / `API_KEY`)
 
 ### 2. Running the Python Generators
@@ -110,7 +110,7 @@ python3 motd/generate_groq_math.py
 python3 scramble/generate_groq_scramble.py
 ```
 
-By default, scripts write JSON payloads atomically to `$DATA_DIR/*.json` (defaulting to `/volume2/docker/trmnl/data/*.json`). Schedule them via cron or Synology Task Scheduler, then point your LaraPaper polling plugins at the generated JSON files.
+By default, scripts write JSON payloads atomically to `$DATA_DIR/*.json` (defaulting to `/volume1/docker/trmnl/data/*.json`). Schedule them via cron or Synology Task Scheduler, then point your LaraPaper polling plugins at the generated JSON files.
 
 ### 3. Google Calendar Bridge (`code.gs`)
 
