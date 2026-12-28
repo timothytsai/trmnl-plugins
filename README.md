@@ -16,6 +16,57 @@ Custom 800×480 monochrome e-ink plugins, Blade/Liquid templates, and Python JSO
 | `sleep/goodnight_prep.blade.php` | Overnight sleep screen previewing tomorrow's weather, morning gear cue, school day status, and schedule. |
 | `prettyg/prettyg.liquid` | Family calendar showing the upcoming week and next 30 days. |
 | `code.gs` | Google Apps Script web app that serves Google Calendar events as compact JSON for polling. |
+| `wotd/wotd.liquid` | Merriam-Webster Word of the Day with pronunciation, definition, examples, and origin note. |
+
+## Workflow Architecture
+
+```mermaid
+flowchart LR
+    subgraph EXT["External APIs & Feeds"]
+        GEMINI["Google Gemini API (Primary LLM)"]
+        GROQ["Groq API (Fallback LLM)"]
+        MET["Met.no Locationforecast 2.0 API"]
+        GCAL["Google Calendar + Apps Script (code.gs)"]
+        MW["Merriam-Webster WOTD Feed"]
+    end
+
+    subgraph NAS["Synology NAS / Sidecar Host"]
+        ENV[".env (API Keys, Names, DATA_DIR)"]
+        CRON["Cron / Synology Task Scheduler"]
+        PY["Python 3 Generators (brain_quest, little_quest, motd, scramble)"]
+        JSON["Atomic JSON Payloads + History ($DATA_DIR/*.json)"]
+        CRON --> PY
+        ENV -.-> PY
+        PY -->|"1. Primary"| GEMINI
+        PY -->|"2. Fallback"| GROQ
+        PY -->|"3. Offline Fallback & Atomic Write"| JSON
+    end
+
+    subgraph SERVER["LaraPaper Server (Docker)"]
+        POLL["Polling Plugins"]
+        TPL["Blade & Liquid Templates (800x480 1-bit E-Ink)"]
+        JSON --> POLL
+        MET --> POLL
+        GCAL --> POLL
+        MW --> POLL
+        POLL --> TPL
+    end
+
+    TRMNL["TRMNL E-Ink Display (Daytime Playlist + Overnight Sleep Screen)"]
+    TPL -->|"Rendered 1-bit Monochrome Image"| TRMNL
+```
+
+## Dependencies
+
+| Layer | Dependency | Used By | Notes |
+| --- | --- | --- | --- |
+| **Python Runtime** | Python 3.8+ (standard library only) | `brain_quest`, `little_quest`, `motd`, `scramble` | Zero `pip` packages required (`argparse`, `datetime`, `json`, `os`, `random`, `re`, `sys`, `urllib`). |
+| **LLM Providers** | Google Gemini API (`GEMINI_API_KEY`) and/or Groq API (`GROQ_API_KEY`) | `brain_quest`, `little_quest`, `motd`, `scramble` | Gemini is tried first with automatic model discovery; Groq is used as fallback. `brain_quest`, `little_quest`, and `motd` also include a deterministic offline fallback (`--no-llm`). |
+| **Server & Renderer** | LaraPaper (Laravel Blade + Liquid + Carbon + headless browser) | All `.blade.php` and `.liquid` templates | Requires `DejaVu Sans` / `Noto Sans` fonts installed in the renderer container for crisp math/arrow/shape glyphs. |
+| **Weather Data** | [Met.no Locationforecast 2.0 API](https://api.met.no/) | `weather_gburg.blade.php`, `weather_cal.liquid`, `goodnight_prep.blade.php` | Free, no API key required; set your `lat` and `lon` in the plugin polling URL. |
+| **Calendar Bridge** | Google Calendar + Google Apps Script (`code.gs`) | `prettyg.liquid`, `weather_cal.liquid`, `goodnight_prep.blade.php` | Deployed as a Google Apps Script Web App (`/exec` URL). |
+| **Dictionary Feed** | Merriam-Webster Word of the Day RSS/JSON feed | `wotd.liquid` | No API key required; polled directly by LaraPaper. |
+| **Scheduler & Storage** | Cron / Synology Task Scheduler + shared `$DATA_DIR` | Python generators & LaraPaper | Default `$DATA_DIR` is `/volume2/docker/trmnl/data`, readable by LaraPaper and writable by the scheduler. |
 
 ## Setup
 
